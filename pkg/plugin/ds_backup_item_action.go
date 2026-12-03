@@ -58,7 +58,7 @@ func (p *DSBackupItemAction) Execute(item runtime.Unstructured, backup *v1.Backu
 	p.log.Info("Executing DSBackupItemAction")
 
 	if backup == nil {
-		return nil, nil, fmt.Errorf("backup object nil!")
+		return nil, nil, fmt.Errorf("backup object nil")
 	}
 
 	ds := new(cdiv1.DataSource)

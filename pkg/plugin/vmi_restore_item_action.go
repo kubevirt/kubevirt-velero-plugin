@@ -67,7 +67,7 @@ func (p *VMIRestorePlugin) Execute(input *velero.RestoreItemActionExecuteInput) 
 	p.log.Info("Running VMIRestorePlugin")
 
 	if input == nil {
-		return nil, fmt.Errorf("input object nil!")
+		return nil, fmt.Errorf("input object nil")
 	}
 
 	vmi := new(kvcore.VirtualMachineInstance)

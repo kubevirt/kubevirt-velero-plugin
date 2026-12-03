@@ -6,10 +6,9 @@ import (
 	"time"
 
 	ginkgo "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
+	"github.com/onsi/gomega"
 	gomegatypes "github.com/onsi/gomega/types"
 	v1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/client-go/kubernetes"
 
@@ -17,7 +16,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"kubevirt.io/client-go/kubecli"
-	"kubevirt.io/containerized-data-importer-api/pkg/apis/core/v1beta1"
 	cdiv1 "kubevirt.io/containerized-data-importer-api/pkg/apis/core/v1beta1"
 )
 
@@ -28,7 +26,7 @@ const (
 
 func IsDataVolumeGC(kvClient kubecli.KubevirtClient) bool {
 	config, err := kvClient.CdiClient().CdiV1beta1().CDIConfigs().Get(context.TODO(), "config", metav1.GetOptions{})
-	Expect(err).ToNot(HaveOccurred())
+	gomega.Expect(err).ToNot(gomega.HaveOccurred())
 	return config.Spec.DataVolumeTTLSeconds != nil && *config.Spec.DataVolumeTTLSeconds >= 0
 }
 
@@ -212,7 +210,7 @@ func WaitOnlyDataVolumeDeleted(kvClient kubecli.KubevirtClient, namespace, dvNam
 		var err error
 		result, err = DataVolumeDeleted(kvClient, namespace, dvName)
 		if err != nil {
-			fmt.Fprintf(ginkgo.GinkgoWriter, "ERROR: Get Data volume to check if deleted failed, retrying: %v\n", err.Error())
+			ginkgo.GinkgoWriter.Printf("ERROR: Get Data volume to check if deleted failed, retrying: %v\n", err.Error())
 			return false, nil
 		}
 		return result, nil
@@ -302,7 +300,7 @@ func NewCloneDataVolume(name, size, srcNamespace, srcPvcName string, storageClas
 func ThisPVCWith(kvClient kubecli.KubevirtClient, namespace string, name string) func() (*v1.PersistentVolumeClaim, error) {
 	return func() (p *v1.PersistentVolumeClaim, err error) {
 		p, err = kvClient.CoreV1().PersistentVolumeClaims(namespace).Get(context.Background(), name, metav1.GetOptions{})
-		if errors.IsNotFound(err) {
+		if apierrs.IsNotFound(err) {
 			return nil, nil
 		}
 		//Since https://github.com/kubernetes/client-go/issues/861 we manually add the Kind
@@ -312,15 +310,15 @@ func ThisPVCWith(kvClient kubecli.KubevirtClient, namespace string, name string)
 }
 
 // ThisDV fetches the latest state of the DataVolume. If the object does not exist, nil is returned.
-func ThisDV(kvClient kubecli.KubevirtClient, dv *v1beta1.DataVolume) func() (*v1beta1.DataVolume, error) {
+func ThisDV(kvClient kubecli.KubevirtClient, dv *cdiv1.DataVolume) func() (*cdiv1.DataVolume, error) {
 	return ThisDVWith(kvClient, dv.Namespace, dv.Name)
 }
 
 // ThisDVWith fetches the latest state of the DataVolume based on namespace and name. If the object does not exist, nil is returned.
-func ThisDVWith(kvClient kubecli.KubevirtClient, namespace string, name string) func() (*v1beta1.DataVolume, error) {
-	return func() (p *v1beta1.DataVolume, err error) {
+func ThisDVWith(kvClient kubecli.KubevirtClient, namespace string, name string) func() (*cdiv1.DataVolume, error) {
+	return func() (p *cdiv1.DataVolume, err error) {
 		p, err = kvClient.CdiClient().CdiV1beta1().DataVolumes(namespace).Get(context.Background(), name, metav1.GetOptions{})
-		if errors.IsNotFound(err) {
+		if apierrs.IsNotFound(err) {
 			return nil, nil
 		}
 		//Since https://github.com/kubernetes/client-go/issues/861 we manually add the Kind
@@ -331,39 +329,39 @@ func ThisDVWith(kvClient kubecli.KubevirtClient, namespace string, name string) 
 
 func EventuallyDVWith(kvClient kubecli.KubevirtClient, namespace, name string, timeoutSec int, matcher gomegatypes.GomegaMatcher) {
 	if !IsDataVolumeGC(kvClient) {
-		Eventually(ThisDVWith(kvClient, namespace, name), timeoutSec, time.Second).Should(matcher)
+		gomega.Eventually(ThisDVWith(kvClient, namespace, name), timeoutSec, time.Second).Should(matcher)
 		return
 	}
 
 	// wait PVC exists before making sure DV not nil to prevent
 	// race of checking dv before it was even created
-	Eventually(func() bool {
+	gomega.Eventually(func() bool {
 		pvc, err := ThisPVCWith(kvClient, namespace, name)()
-		Expect(err).ToNot(HaveOccurred())
+		gomega.Expect(err).ToNot(gomega.HaveOccurred())
 		return pvc != nil
-	}, timeoutSec, time.Second).Should(BeTrue())
+	}, timeoutSec, time.Second).Should(gomega.BeTrue())
 
 	ginkgo.By("Verifying DataVolume garbage collection")
-	var dv *v1beta1.DataVolume
-	Eventually(func() *v1beta1.DataVolume {
+	var dv *cdiv1.DataVolume
+	gomega.Eventually(func() *cdiv1.DataVolume {
 		var err error
 		dv, err = ThisDVWith(kvClient, namespace, name)()
-		Expect(err).ToNot(HaveOccurred())
+		gomega.Expect(err).ToNot(gomega.HaveOccurred())
 		return dv
-	}, timeoutSec, time.Second).Should(Or(BeNil(), matcher))
+	}, timeoutSec, time.Second).Should(gomega.Or(gomega.BeNil(), matcher))
 
 	if dv != nil {
-		if dv.Status.Phase != v1beta1.Succeeded {
+		if dv.Status.Phase != cdiv1.Succeeded {
 			return
 		}
 		if dv.Annotations["cdi.kubevirt.io/storage.deleteAfterCompletion"] == "true" {
-			Eventually(ThisDV(kvClient, dv), timeoutSec).Should(BeNil())
+			gomega.Eventually(ThisDV(kvClient, dv), timeoutSec).Should(gomega.BeNil())
 		}
 	}
 
-	Eventually(func() bool {
+	gomega.Eventually(func() bool {
 		pvc, err := ThisPVCWith(kvClient, namespace, name)()
-		Expect(err).ToNot(HaveOccurred())
+		gomega.Expect(err).ToNot(gomega.HaveOccurred())
 		return pvc != nil && pvc.Spec.VolumeName != ""
-	}, timeoutSec, time.Second).Should(BeTrue())
+	}, timeoutSec, time.Second).Should(gomega.BeTrue())
 }

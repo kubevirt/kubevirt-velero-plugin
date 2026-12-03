@@ -40,15 +40,15 @@ func TestTests(t *testing.T) {
 
 func BuildTestSuite() {
 	BeforeSuite(func() {
-		fmt.Fprintf(GinkgoWriter, "Reading parameters\n")
+		GinkgoWriter.Printf("Reading parameters\n")
 		// Read flags, and configure client instances
 		framework.ClientsInstance.KubectlPath = *kubectlPath
 		framework.ClientsInstance.KubeConfig = *kubeConfig
 		framework.BackupScriptInstance.BackupScript = *backupScript
 
-		fmt.Fprintf(GinkgoWriter, "Kubectl path: %s\n", framework.ClientsInstance.KubectlPath)
-		fmt.Fprintf(GinkgoWriter, "Kubeconfig: %s\n", framework.ClientsInstance.KubeConfig)
-		fmt.Fprintf(GinkgoWriter, "BackupScript: %s\n", framework.BackupScriptInstance.BackupScript)
+		GinkgoWriter.Printf("Kubectl path: %s\n", framework.ClientsInstance.KubectlPath)
+		GinkgoWriter.Printf("Kubeconfig: %s\n", framework.ClientsInstance.KubeConfig)
+		GinkgoWriter.Printf("BackupScript: %s\n", framework.BackupScriptInstance.BackupScript)
 
 		cfg, err := framework.ClientsInstance.LoadConfig()
 		if err != nil {
@@ -75,7 +75,7 @@ func BuildTestSuite() {
 	AfterSuite(func() {
 		Eventually(func() []v1.Namespace {
 			nsList, _ := getTestNamespaceList(framework.ClientsInstance.K8sClient)
-			fmt.Fprintf(GinkgoWriter, "DEBUG: AfterSuite nsList: %v\n", nsList.Items)
+			GinkgoWriter.Printf("DEBUG: AfterSuite nsList: %v\n", nsList.Items)
 			return nsList.Items
 		}, nsDeletedTimeout, pollInterval).Should(BeEmpty())
 	})
@@ -98,8 +98,8 @@ func listPlugins() {
 	cmd.Env = append(os.Environ(), fmt.Sprintf("KUBECONFIG=%s", framework.ClientsInstance.KubeConfig))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to list velero plugins: %v\n", err)
+		GinkgoWriter.Printf("WARN: failed to list velero plugins: %v\n", err)
 		return
 	}
-	fmt.Fprintf(GinkgoWriter, "=== Active Velero Plugins ===\n%s=== End Plugins ===\n", string(out))
+	GinkgoWriter.Printf("=== Active Velero Plugins ===\n%s=== End Plugins ===\n", string(out))
 }

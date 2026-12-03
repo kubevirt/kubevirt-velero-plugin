@@ -58,7 +58,7 @@ func (p *VolumeSnapshotRestoreItemAction) Execute(input *velero.RestoreItemActio
 	p.log.Info("Executing VolumeSnapshotRestoreItemAction")
 
 	if input == nil {
-		return nil, fmt.Errorf("input object nil!")
+		return nil, fmt.Errorf("input object nil")
 	}
 
 	var volumeSnapshot snapshotv1.VolumeSnapshot

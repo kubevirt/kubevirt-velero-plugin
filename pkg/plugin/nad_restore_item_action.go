@@ -56,7 +56,7 @@ func (p *NADRestoreItemAction) Execute(input *velero.RestoreItemActionExecuteInp
 	p.log.Info("Executing NADRestoreItemAction")
 
 	if input == nil {
-		return nil, fmt.Errorf("input object nil!")
+		return nil, fmt.Errorf("input object nil")
 	}
 
 	var nad netv1.NetworkAttachmentDefinition

@@ -12,7 +12,6 @@ import (
 
 	velerov1 "github.com/vmware-tanzu/velero/pkg/apis/velero/v1"
 	corev1api "k8s.io/api/core/v1"
-	k8score "k8s.io/api/core/v1"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -73,7 +72,7 @@ func GetK8sClient() (*kubernetes.Clientset, error) {
 	return client, nil
 }
 
-func GetLauncherPod(vmiName, vmiNamespace string) (*k8score.Pod, error) {
+func GetLauncherPod(vmiName, vmiNamespace string) (*corev1api.Pod, error) {
 	pods, err := ListPods(vmiName, vmiNamespace)
 	if err != nil {
 		return nil, err
@@ -185,7 +184,7 @@ func RemoveAnnotation(item runtime.Unstructured, annotation string) {
 
 func IsVMIPaused(vmi *kvv1.VirtualMachineInstance) bool {
 	for _, c := range vmi.Status.Conditions {
-		if c.Type == kvv1.VirtualMachineInstancePaused && c.Status == k8score.ConditionTrue {
+		if c.Type == kvv1.VirtualMachineInstancePaused && c.Status == corev1api.ConditionTrue {
 			return true
 		}
 	}
@@ -329,26 +328,26 @@ func checkRestorePVCPossible(backup *velerov1.Backup, namespace, claimName strin
 func RestorePossible(volumes []kvv1.Volume, backup *velerov1.Backup, namespace string, skipVolume func(volume kvv1.Volume) bool, log logrus.FieldLogger) (bool, error) {
 	// Restore will not be possible if a DV or PVC volume outside VM's DVTemplates is not backed up
 	for _, volume := range volumes {
-		if volume.VolumeSource.DataVolume != nil && !skipVolume(volume) {
-			possible, err := checkRestoreDataVolumePossible(backup, namespace, volume.VolumeSource.DataVolume.Name)
+		if volume.DataVolume != nil && !skipVolume(volume) {
+			possible, err := checkRestoreDataVolumePossible(backup, namespace, volume.DataVolume.Name)
 			if k8serrors.IsNotFound(err) {
 				// If DV doesnt exist check that the related PVC exists
 				// and can be backed up
-				possible, err = checkRestorePVCPossible(backup, namespace, volume.VolumeSource.DataVolume.Name)
+				possible, err = checkRestorePVCPossible(backup, namespace, volume.DataVolume.Name)
 				if err != nil || !possible {
-					log.Infof("PVC of DV volume source %s not included in backup", volume.VolumeSource.DataVolume.Name)
+					log.Infof("PVC of DV volume source %s not included in backup", volume.DataVolume.Name)
 					return possible, err
 				}
 			} else if err != nil || !possible {
-				log.Infof("DataVolume %s not included in backup", volume.VolumeSource.DataVolume.Name)
+				log.Infof("DataVolume %s not included in backup", volume.DataVolume.Name)
 				return possible, err
 			}
 		}
 
-		if volume.VolumeSource.PersistentVolumeClaim != nil {
-			possible, err := checkRestorePVCPossible(backup, namespace, volume.VolumeSource.PersistentVolumeClaim.ClaimName)
+		if volume.PersistentVolumeClaim != nil {
+			possible, err := checkRestorePVCPossible(backup, namespace, volume.PersistentVolumeClaim.ClaimName)
 			if err != nil || !possible {
-				log.Infof("PVC %s not included in backup", volume.VolumeSource.PersistentVolumeClaim.ClaimName)
+				log.Infof("PVC %s not included in backup", volume.PersistentVolumeClaim.ClaimName)
 				return possible, err
 			}
 		}
@@ -356,14 +355,6 @@ func RestorePossible(volumes []kvv1.Volume, backup *velerov1.Backup, namespace s
 	}
 
 	return true, nil
-}
-
-func getNamespaceAndNetworkName(vmiNamespace, fullNetworkName string) (string, string) {
-	if strings.Contains(fullNetworkName, "/") {
-		res := strings.SplitN(fullNetworkName, "/", 2)
-		return res[0], res[1]
-	}
-	return vmiNamespace, fullNetworkName
 }
 
 func GetRestoreRunStrategy(restore *velerov1.Restore) (kvv1.VirtualMachineRunStrategy, bool) {
