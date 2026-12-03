@@ -232,11 +232,9 @@ var ListPVCs = func(labelSelector, namespace string) (*corev1api.PersistentVolum
 		return nil, err
 	}
 
-	pvcs, err := (*client).CoreV1().PersistentVolumeClaims(namespace).List(context.Background(), metav1.ListOptions{
+	return client.CoreV1().PersistentVolumeClaims(namespace).List(context.Background(), metav1.ListOptions{
 		LabelSelector: labelSelector,
 	})
-
-	return pvcs, nil
 }
 
 // This is assigned to a variable so it can be replaced by a mock function in tests
