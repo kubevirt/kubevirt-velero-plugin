@@ -60,7 +60,7 @@ func (p *VMTRestoreItemAction) Execute(input *velero.RestoreItemActionExecuteInp
 	p.log.Info("Running VMTRestoreItemAction")
 
 	if input == nil {
-		return nil, fmt.Errorf("input object nil!")
+		return nil, fmt.Errorf("input object nil")
 	}
 
 	vm, err := util.GetTemplateVM(input.Item)
@@ -142,10 +142,7 @@ func remapDataVolumeTemplates(log logrus.FieldLogger, item *unstructured.Unstruc
 }
 
 func remapDataVolumeTemplateNamespace(log logrus.FieldLogger, dvt map[string]interface{}, mapping map[string]string) bool {
-	changed := false
-	if remapNestedNamespace(log, dvt, mapping, "DataVolumeTemplate PVC source", "spec", "source", "pvc", "namespace") {
-		changed = true
-	}
+	changed := remapNestedNamespace(log, dvt, mapping, "DataVolumeTemplate PVC source", "spec", "source", "pvc", "namespace")
 	if remapNestedNamespace(log, dvt, mapping, "DataVolumeTemplate Snapshot source", "spec", "source", "snapshot", "namespace") {
 		changed = true
 	}

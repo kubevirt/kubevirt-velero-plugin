@@ -133,7 +133,7 @@ func getStorageClassFromEnv() string {
 		return ""
 	}
 
-	fmt.Fprintf(ginkgo.GinkgoWriter, "StorageClass Name [%s]\n", storageClass)
+	ginkgo.GinkgoWriter.Printf("StorageClass Name [%s]\n", storageClass)
 	return storageClass
 }
 
@@ -215,7 +215,7 @@ func (f *Framework) AfterEach() {
 
 	if ginkgo.CurrentSpecReport().Failed() {
 		f.reporter.FailureCount++
-		fmt.Fprintf(ginkgo.GinkgoWriter, "On failure, artifacts will be collected in %s/%d_*\n", f.reporter.artifactsDir, f.reporter.FailureCount)
+		ginkgo.GinkgoWriter.Printf("On failure, artifacts will be collected in %s/%d_*\n", f.reporter.artifactsDir, f.reporter.FailureCount)
 		f.reporter.Dump(f.K8sClient, f.KvClient, ginkgo.CurrentSpecReport().RunTime)
 		DumpVeleroLogs(f.K8sClient, f.BackupNamespace, ginkgo.CurrentSpecReport().RunTime)
 	}
@@ -229,7 +229,7 @@ func (f *Framework) AfterEach() {
 	// PV-patch polls for namespaces that were already torn down). This prevents
 	// one test's restore finalization from blocking the next test's restores.
 	if err := RestartVeleroPod(f.K8sClient, f.BackupNamespace); err != nil {
-		fmt.Fprintf(ginkgo.GinkgoWriter, "WARN: failed to restart Velero pod: %v\n", err)
+		ginkgo.GinkgoWriter.Printf("WARN: failed to restart Velero pod: %v\n", err)
 	}
 }
 
@@ -250,12 +250,12 @@ func (f *Framework) deleteOrphanedVolumeSnapshotContents() {
 
 	cfg, err := f.LoadConfig()
 	if err != nil {
-		fmt.Fprintf(ginkgo.GinkgoWriter, "WARN: failed to load config for VSC cleanup: %v\n", err)
+		ginkgo.GinkgoWriter.Printf("WARN: failed to load config for VSC cleanup: %v\n", err)
 		return
 	}
 	dynClient, err := dynamic.NewForConfig(cfg)
 	if err != nil {
-		fmt.Fprintf(ginkgo.GinkgoWriter, "WARN: failed to create dynamic client for VSC cleanup: %v\n", err)
+		ginkgo.GinkgoWriter.Printf("WARN: failed to create dynamic client for VSC cleanup: %v\n", err)
 		return
 	}
 
@@ -267,7 +267,7 @@ func (f *Framework) deleteOrphanedVolumeSnapshotContents() {
 
 	vscList, err := dynClient.Resource(vscResource).List(context.TODO(), metav1.ListOptions{})
 	if err != nil {
-		fmt.Fprintf(ginkgo.GinkgoWriter, "WARN: failed to list VolumeSnapshotContents for cleanup: %v\n", err)
+		ginkgo.GinkgoWriter.Printf("WARN: failed to list VolumeSnapshotContents for cleanup: %v\n", err)
 		return
 	}
 
@@ -287,7 +287,7 @@ func (f *Framework) deleteOrphanedVolumeSnapshotContents() {
 		}
 		err := dynClient.Resource(vscResource).Delete(context.TODO(), vsc.GetName(), metav1.DeleteOptions{})
 		if err != nil && !apierrs.IsNotFound(err) {
-			fmt.Fprintf(ginkgo.GinkgoWriter, "WARN: failed to delete VolumeSnapshotContent %s: %v\n", vsc.GetName(), err)
+			ginkgo.GinkgoWriter.Printf("WARN: failed to delete VolumeSnapshotContent %s: %v\n", vsc.GetName(), err)
 		} else {
 			deleted++
 		}
@@ -304,7 +304,7 @@ func DumpVeleroLogs(client *kubernetes.Clientset, backupNamespace string, testDu
 		LabelSelector: "deploy=velero",
 	})
 	if err != nil || len(pods.Items) == 0 {
-		fmt.Fprintf(ginkgo.GinkgoWriter, "WARN: could not find velero pod for log dump: %v\n", err)
+		ginkgo.GinkgoWriter.Printf("WARN: could not find velero pod for log dump: %v\n", err)
 		return
 	}
 	sinceTime := metav1.NewTime(time.Now().Add(-testDuration - 30*time.Second))
@@ -314,19 +314,19 @@ func DumpVeleroLogs(client *kubernetes.Clientset, backupNamespace string, testDu
 			SinceTime: &sinceTime,
 		}).DoRaw(context.TODO())
 		if err != nil {
-			fmt.Fprintf(ginkgo.GinkgoWriter, "WARN: failed to get velero logs from %s: %v\n", pod.Name, err)
+			ginkgo.GinkgoWriter.Printf("WARN: failed to get velero logs from %s: %v\n", pod.Name, err)
 			continue
 		}
 
 		logFile := fmt.Sprintf("/tmp/velero-logs-%s-%d.log", pod.Name, time.Now().UnixNano())
 		header := fmt.Sprintf("Test: %s\nPod: %s\nNamespace: %s\nDuration: %v\n\n", testName, pod.Name, backupNamespace, testDuration)
 		if writeErr := os.WriteFile(logFile, append([]byte(header), logBytes...), 0644); writeErr != nil {
-			fmt.Fprintf(ginkgo.GinkgoWriter, "WARN: failed to write velero logs to %s: %v\n", logFile, writeErr)
+			ginkgo.GinkgoWriter.Printf("WARN: failed to write velero logs to %s: %v\n", logFile, writeErr)
 		} else {
-			fmt.Fprintf(ginkgo.GinkgoWriter, "Velero logs saved to %s\n", logFile)
+			ginkgo.GinkgoWriter.Printf("Velero logs saved to %s\n", logFile)
 		}
 
-		fmt.Fprintf(ginkgo.GinkgoWriter, "=== Velero pod %s logs (last %v) ===\n%s\n=== end velero logs ===\n", pod.Name, testDuration, string(logBytes))
+		ginkgo.GinkgoWriter.Printf("=== Velero pod %s logs (last %v) ===\n%s\n=== end velero logs ===\n", pod.Name, testDuration, string(logBytes))
 	}
 }
 
@@ -364,7 +364,7 @@ func pollPVCs(ctx context.Context, client *kubernetes.Clientset, namespace strin
 			if ctx.Err() != nil {
 				return
 			}
-			fmt.Fprintf(ginkgo.GinkgoWriter, "[PVC-poll] error listing PVCs in %s: %v\n", namespace, err)
+			ginkgo.GinkgoWriter.Printf("[PVC-poll] error listing PVCs in %s: %v\n", namespace, err)
 			continue
 		}
 
@@ -395,15 +395,15 @@ func pollPVCs(ctx context.Context, client *kubernetes.Clientset, namespace strin
 			allBound = false
 			for name := range prev {
 				if _, exists := curr[name]; !exists {
-					fmt.Fprintf(ginkgo.GinkgoWriter, "[PVC-poll] DELETED ns=%s pvc=%s\n", namespace, name)
+					ginkgo.GinkgoWriter.Printf("[PVC-poll] DELETED ns=%s pvc=%s\n", namespace, name)
 				}
 			}
 			for name, cs := range curr {
 				if ps, ok := prev[name]; !ok {
-					fmt.Fprintf(ginkgo.GinkgoWriter, "[PVC-poll] NEW     ns=%s pvc=%s phase=%s volume=%s capacity=%s\n",
+					ginkgo.GinkgoWriter.Printf("[PVC-poll] NEW     ns=%s pvc=%s phase=%s volume=%s capacity=%s\n",
 						namespace, name, cs.phase, cs.volume, cs.capacity)
 				} else if ps != cs {
-					fmt.Fprintf(ginkgo.GinkgoWriter, "[PVC-poll] UPDATE  ns=%s pvc=%s phase=%s volume=%s capacity=%s\n",
+					ginkgo.GinkgoWriter.Printf("[PVC-poll] UPDATE  ns=%s pvc=%s phase=%s volume=%s capacity=%s\n",
 						namespace, name, cs.phase, cs.volume, cs.capacity)
 				}
 			}
@@ -420,9 +420,9 @@ func pollPVCs(ctx context.Context, client *kubernetes.Clientset, namespace strin
 			}
 			if nowAllBound {
 				allBound = true
-				fmt.Fprintf(ginkgo.GinkgoWriter, "[PVC-poll] All %d PVCs Bound in ns=%s:\n", len(curr), namespace)
+				ginkgo.GinkgoWriter.Printf("[PVC-poll] All %d PVCs Bound in ns=%s:\n", len(curr), namespace)
 				for name, cs := range curr {
-					fmt.Fprintf(ginkgo.GinkgoWriter, "[PVC-poll]   pvc=%s volume=%s capacity=%s\n", name, cs.volume, cs.capacity)
+					ginkgo.GinkgoWriter.Printf("[PVC-poll]   pvc=%s volume=%s capacity=%s\n", name, cs.volume, cs.capacity)
 				}
 				ticker.Reset(idleInterval)
 			}
@@ -624,7 +624,7 @@ func (r *KubernetesReporter) logEvents(kubeCli kubernetes.Interface, startTime t
 
 	eventsToPrint := v1.EventList{}
 	for _, event := range e {
-		if event.LastTimestamp.Time.After(startTime) {
+		if event.LastTimestamp.After(startTime) {
 			eventsToPrint.Items = append(eventsToPrint.Items, event)
 		}
 	}
@@ -762,12 +762,12 @@ func GetKubevirt(kvClient kubecli.KubevirtClient) *kv1.KubeVirt {
 func InitDefaultMachineType(client kubernetes.Interface) {
 	if v := strings.TrimSpace(os.Getenv(defaultMachineTypeEnv)); v != "" {
 		DefaultMachineType = v
-		fmt.Fprintf(ginkgo.GinkgoWriter, "DefaultMachineType (from %s env): %s\n", defaultMachineTypeEnv, DefaultMachineType)
+		ginkgo.GinkgoWriter.Printf("DefaultMachineType (from %s env): %s\n", defaultMachineTypeEnv, DefaultMachineType)
 		return
 	}
 	arch, err := detectClusterArchitecture(client)
 	if err != nil {
-		fmt.Fprintf(ginkgo.GinkgoWriter, "WARNING: failed to detect cluster architecture, defaulting to %s: %v\n", DefaultMachineType, err)
+		ginkgo.GinkgoWriter.Printf("WARNING: failed to detect cluster architecture, defaulting to %s: %v\n", DefaultMachineType, err)
 		return
 	}
 	switch arch {
@@ -778,7 +778,7 @@ func InitDefaultMachineType(client kubernetes.Interface) {
 	default:
 		DefaultMachineType = "q35"
 	}
-	fmt.Fprintf(ginkgo.GinkgoWriter, "DefaultMachineType (detected arch %s): %s\n", arch, DefaultMachineType)
+	ginkgo.GinkgoWriter.Printf("DefaultMachineType (detected arch %s): %s\n", arch, DefaultMachineType)
 }
 
 func detectClusterArchitecture(client kubernetes.Interface) (string, error) {

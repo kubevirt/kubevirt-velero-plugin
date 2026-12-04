@@ -71,7 +71,7 @@ func (p *VMIBackupItemAction) Execute(item runtime.Unstructured, backup *v1.Back
 	p.log.Info("Executing VMIBackupItemAction")
 
 	if backup == nil {
-		return nil, nil, fmt.Errorf("backup object nil!")
+		return nil, nil, fmt.Errorf("backup object nil")
 	}
 
 	vmi := new(kvcore.VirtualMachineInstance)

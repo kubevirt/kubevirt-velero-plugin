@@ -51,7 +51,7 @@ func (p *PodRestorePlugin) Execute(input *velero.RestoreItemActionExecuteInput) 
 	p.log.Info("Running PodRestorePlugin")
 
 	if input == nil {
-		return nil, fmt.Errorf("input object nil!")
+		return nil, fmt.Errorf("input object nil")
 	}
 
 	return velero.NewRestoreItemActionExecuteOutput(input.Item).WithoutRestore(), nil
