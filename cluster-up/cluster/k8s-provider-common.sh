@@ -52,13 +52,13 @@ function configure_nfs() {
     fi
 }
 
-
 function up() {
     params=$(_add_common_params)
     if echo "$params" | grep -q ERROR; then
         echo -e "$params"
         exit 1
     fi
+    "${KUBEVIRTCI_PATH}/check.sh"
     eval ${_cli:?} run $params
 
     cli_scp_command "${_cli} scp --prefix $provider_prefix /etc/kubernetes/admin.conf" ".kubeconfig"
@@ -99,29 +99,21 @@ function up() {
     copy_istio_cni_conf_files
 
     configure_nfs
-}
 
-# The scp command for docker and podman is different, in order to avoid segmentation fault
-function cli_scp_command() {
-    prefix_cli="$1"
-    destination_file="$2"
-    # Workaround https://github.com/containers/conmon/issues/315 by not dumping file content to stdout
-    if [[ ${_cri_bin} = podman* ]]; then
-        $prefix_cli /kubevirtci_config/$destination_file
-    else
-        $prefix_cli - >${KUBEVIRTCI_CONFIG_PATH}/$KUBEVIRT_PROVIDER/$destination_file
+    if [[ "${KUBEVIRT_WITH_SRIOV}" == "true" ]]; then
+        "${KUBEVIRTCI_PATH}/cluster/${KUBEVIRT_PROVIDER}/config_sriov_cluster.sh"
     fi
-}
 
-function change_permissions() {
-    if [[ ${_cri_bin} = podman* ]]; then
-        args="-v ${KUBEVIRTCI_CONFIG_PATH}/$KUBEVIRT_PROVIDER:/kubevirtci_config"
-        ${_cri_bin} run --privileged --rm $args \
-            --entrypoint /bin/sh ${_cli_container} \
-            -c "chmod 755 /kubevirtci_config/.kubectl"
-        ${_cri_bin} run --privileged --rm $args \
-            --entrypoint /bin/sh ${_cli_container} \
-            -c "chmod 766 /kubevirtci_config/.kubeconfig"
+    if [[ "${KUBEVIRT_USE_FAKE_VFIO}" == "true" ]]; then
+        "${KUBEVIRTCI_PATH}/cluster/${KUBEVIRT_PROVIDER}/config_vfio_cluster.sh"
+    fi
+
+    if [[ "${KUBEVIRT_USE_DRA_CPU}" == "true" ]]; then
+        "${KUBEVIRTCI_PATH}/cluster/dra-cpu/install_dra_driver_cpu.sh"
+    fi
+
+    if [[ "${KUBEVIRT_WITH_VGPU_MDEV}" == "true" ]]; then
+        "${KUBEVIRTCI_PATH}/cluster/vgpu-mdev/install_fake_vgpu_module.sh"
     fi
 }
 
@@ -138,13 +130,11 @@ function cli_scp_command() {
 }
 
 function change_permissions() {
-    if [[ ${_cri_bin} = podman* ]]; then
-        args="-v ${KUBEVIRTCI_CONFIG_PATH}/$KUBEVIRT_PROVIDER:/kubevirtci_config"
-        ${_cri_bin} run --privileged --rm $args \
-            --entrypoint /bin/sh ${_cli_container} \
-            -c "chmod 755 /kubevirtci_config/.kubectl"
-        ${_cri_bin} run --privileged --rm $args \
-            --entrypoint /bin/sh ${_cli_container} \
-            -c "chmod 766 /kubevirtci_config/.kubeconfig"
-    fi
+    args="-v ${KUBEVIRTCI_CONFIG_PATH}/$KUBEVIRT_PROVIDER:/kubevirtci_config"
+    ${_cri_bin} run --privileged --rm $args \
+        --entrypoint /bin/sh ${_cli_container} \
+        -c "chmod 755 /kubevirtci_config/.kubectl"
+    ${_cri_bin} run --privileged --rm $args \
+        --entrypoint /bin/sh ${_cli_container} \
+        -c "chmod 766 /kubevirtci_config/.kubeconfig"
 }
