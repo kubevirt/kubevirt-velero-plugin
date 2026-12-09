@@ -45,7 +45,7 @@ else
 fi
 
 _cli_container="${KUBEVIRTCI_GOCLI_CONTAINER:-quay.io/kubevirtci/gocli:${KUBEVIRTCI_TAG}}"
-_cli="${_cri_bin} run --privileged --net=host --rm ${USE_TTY} -v ${_cri_socket}:/var/run/docker.sock"
+_cli="${_cri_bin} run --privileged --net=host --rm ${USE_TTY} -v ${_cri_socket}:/var/run/docker.sock -e KUBEVIRT_PROVIDER=${KUBEVIRT_PROVIDER} -e DOCKER_API_VERSION"
 # gocli will try to mount /lib/modules to make it accessible to dnsmasq in
 # in case it exists
 if [ -d /lib/modules ]; then
@@ -90,6 +90,14 @@ function _add_common_params() {
     local params="--nodes ${KUBEVIRT_NUM_NODES} --memory ${KUBEVIRT_MEMORY_SIZE} --numa ${KUBEVIRT_NUM_NUMA_NODES} --cpu ${KUBEVIRT_NUM_VCPU} --secondary-nics ${KUBEVIRT_NUM_SECONDARY_NICS} --random-ports --background --prefix $provider_prefix ${KUBEVIRT_PROVIDER} ${KUBEVIRT_PROVIDER_EXTRA_ARGS}"
 
     params=" --dns-port $KUBEVIRT_DNS_HOST_PORT $params"
+
+    if [ -n "$KUBEVIRT_SECONDARY_IFACES_TO_BRIDGE" ]; then
+        params=" --secondary-ifaces-to-bridge $KUBEVIRT_SECONDARY_IFACES_TO_BRIDGE $params"
+    fi
+
+    if [ -n "$KUBEVIRT_SECONDARY_IFACES_TO_IP" ]; then
+        params=" --secondary-ifaces-to-ip $KUBEVIRT_SECONDARY_IFACES_TO_IP $params"
+    fi
 
     if [[ $TARGET =~ windows_sysprep.* ]] && [ -n "$WINDOWS_SYSPREP_NFS_DIR" ]; then
         params=" --nfs-data $WINDOWS_SYSPREP_NFS_DIR $params"
@@ -137,6 +145,10 @@ function _add_common_params() {
 
     if [ $KUBEVIRT_SINGLE_STACK == "true" ]; then
         params=" --single-stack $params"
+    fi
+
+    if [ $KUBEVIRT_FLANNEL == "true" ]; then
+        params=" --flannel $params"
     fi
 
     if [ $KUBEVIRT_NO_ETCD_FSYNC == "true" ]; then
@@ -194,12 +206,12 @@ function _add_common_params() {
         params=" --enable-fips $params"
     fi
 
-    if [ "$KUBEVIRT_WITH_MULTUS_V3" == "true" ]; then
-        params=" --deploy-multus $params"
-    fi
-
     if [ "$KUBEVIRT_WITH_CNAO" == "true" ]; then
         params=" --enable-cnao $params"
+    fi
+
+    if [ "$KUBEVIRT_WITH_DYN_NET_CTRL" == "true" ]; then
+        params=" --deploy-dnc $params"
     fi
 
     if [ "$KUBEVIRT_DEPLOY_CDI" == "true" ]; then
@@ -242,13 +254,28 @@ function _add_common_params() {
         params=" --swapiness=$KUBEVIRT_SWAPPINESS $params"
     fi
 
-    if [ $KUBEVIRT_UNLIMITEDSWAP == "true" ]; then
-        params=" --unlimited-swap $params"
+    if [ ! -z "$KUBEVIRT_SWAP_BEHAVIOR" ]; then
+        params=" --swap-behavior=$KUBEVIRT_SWAP_BEHAVIOR $params"
     fi
 
+    if [ -n "$KUBEVIRT_VSOCK_CHILD_NS_MODE" ]; then
+        params=" --vsock-child-ns-mode=$KUBEVIRT_VSOCK_CHILD_NS_MODE $params"
+    fi
 
     if [ -n "$KUBEVIRTCI_PROXY" ]; then
         params=" --docker-proxy=$KUBEVIRTCI_PROXY $params"
+    fi
+
+    if [ "$KUBEVIRT_DEPLOY_NETWORK_RESOURCES_INJECTOR" == "true" ]; then
+        params=" --deploy-network-resources-injector $params"
+    fi
+
+    if [ -n "$KUBEVIRT_TOPOLOGY_MANAGER_POLICY" ]; then
+        params=" --topology-manager-policy=$KUBEVIRT_TOPOLOGY_MANAGER_POLICY $params"
+    fi
+
+    if [ -n "$KUBEVIRT_RESERVED_SYSTEM_CPUS" ]; then
+        params=" --reserved-system-cpus=$KUBEVIRT_RESERVED_SYSTEM_CPUS $params"
     fi
 
     echo $params

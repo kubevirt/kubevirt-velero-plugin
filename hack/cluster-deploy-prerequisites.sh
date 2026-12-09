@@ -24,7 +24,9 @@ source ./hack/config.sh
 source cluster-up/cluster/$KUBEVIRT_PROVIDER/provider.sh
 
 # Deploy KubeVirt
-_kubectl apply -f https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-operator.yaml
+# Use server-side apply because the KubeVirt CRD exceeds the 256 KiB
+# annotation limit that client-side apply imposes.
+_kubectl apply --server-side -f https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-operator.yaml
 _kubectl apply -f https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/kubevirt-cr.yaml
 
 _kubectl wait -n kubevirt deployment/virt-operator   --for=condition=Available --timeout=${KUBEVIRT_DEPLOYMENT_TIMEOUT}s
