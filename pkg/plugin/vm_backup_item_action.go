@@ -66,7 +66,7 @@ func (p *VMBackupItemAction) Execute(item runtime.Unstructured, backup *v1.Backu
 	p.log.Info("Executing VMBackupItemAction")
 
 	if backup == nil {
-		return nil, nil, fmt.Errorf("backup object nil!")
+		return nil, nil, fmt.Errorf("backup object nil")
 	}
 
 	vm := new(kvcore.VirtualMachine)
@@ -181,7 +181,7 @@ var isVMIExcludedByLabel = func(vm *kvcore.VirtualMachine) (bool, error) {
 
 func volumeInDVTemplates(volume kvcore.Volume, vm *kvcore.VirtualMachine) bool {
 	for _, template := range vm.Spec.DataVolumeTemplates {
-		if template.Name == volume.VolumeSource.DataVolume.Name {
+		if template.Name == volume.DataVolume.Name {
 			return true
 		}
 	}

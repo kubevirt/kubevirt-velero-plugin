@@ -90,7 +90,7 @@ var _ = Describe("[smoke] VirtualMachineTemplate Backup", func() {
 		// Deleting the backup also deletes all restores, volume snapshots etc.
 		err := framework.DeleteBackup(timeout, backupName, f.BackupNamespace)
 		if err != nil {
-			fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+			GinkgoWriter.Printf("Err: %s\n", err)
 		}
 
 		cancelFunc()
@@ -291,48 +291,48 @@ func dumpVMTRDiagnostics(f *framework.Framework, dynClient dynamic.Interface, na
 	ctx := context.Background()
 
 	if obj, err := getVirtualMachineTemplateRequest(dynClient, namespace, name); err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to get VirtualMachineTemplateRequest %s/%s for dump: %v\n", namespace, name, err)
+		GinkgoWriter.Printf("WARN: failed to get VirtualMachineTemplateRequest %s/%s for dump: %v\n", namespace, name, err)
 	} else if data, err := json.MarshalIndent(obj.Object, "", "  "); err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to marshal VirtualMachineTemplateRequest %s/%s: %v\n", namespace, name, err)
+		GinkgoWriter.Printf("WARN: failed to marshal VirtualMachineTemplateRequest %s/%s: %v\n", namespace, name, err)
 	} else {
-		fmt.Fprintf(GinkgoWriter, "=== VirtualMachineTemplateRequest %s/%s ===\n%s\n", namespace, name, string(data))
+		GinkgoWriter.Printf("=== VirtualMachineTemplateRequest %s/%s ===\n%s\n", namespace, name, string(data))
 	}
 
 	if dvs, err := f.KvClient.CdiClient().CdiV1beta1().DataVolumes(namespace).List(ctx, metav1.ListOptions{}); err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to list DataVolumes in %s: %v\n", namespace, err)
+		GinkgoWriter.Printf("WARN: failed to list DataVolumes in %s: %v\n", namespace, err)
 	} else {
-		fmt.Fprintf(GinkgoWriter, "=== DataVolumes in %s ===\n", namespace)
+		GinkgoWriter.Printf("=== DataVolumes in %s ===\n", namespace)
 		for i := range dvs.Items {
 			dv := &dvs.Items[i]
-			fmt.Fprintf(GinkgoWriter, "  %s phase=%s progress=%s\n", dv.Name, dv.Status.Phase, dv.Status.Progress)
+			GinkgoWriter.Printf("  %s phase=%s progress=%s\n", dv.Name, dv.Status.Phase, dv.Status.Progress)
 			for _, c := range dv.Status.Conditions {
-				fmt.Fprintf(GinkgoWriter, "    condition %s=%s reason=%q message=%q\n", c.Type, c.Status, c.Reason, c.Message)
+				GinkgoWriter.Printf("    condition %s=%s reason=%q message=%q\n", c.Type, c.Status, c.Reason, c.Message)
 			}
 		}
 	}
 
 	if pvcs, err := f.K8sClient.CoreV1().PersistentVolumeClaims(namespace).List(ctx, metav1.ListOptions{}); err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to list PVCs in %s: %v\n", namespace, err)
+		GinkgoWriter.Printf("WARN: failed to list PVCs in %s: %v\n", namespace, err)
 	} else {
-		fmt.Fprintf(GinkgoWriter, "=== PersistentVolumeClaims in %s ===\n", namespace)
+		GinkgoWriter.Printf("=== PersistentVolumeClaims in %s ===\n", namespace)
 		for i := range pvcs.Items {
 			pvc := &pvcs.Items[i]
-			fmt.Fprintf(GinkgoWriter, "  %s phase=%s class=%v volumeMode=%v accessModes=%v request=%v dataSource=%v\n",
+			GinkgoWriter.Printf("  %s phase=%s class=%v volumeMode=%v accessModes=%v request=%v dataSource=%v\n",
 				pvc.Name, pvc.Status.Phase, ptrStr(pvc.Spec.StorageClassName), ptrVolumeMode(pvc.Spec.VolumeMode),
 				pvc.Spec.AccessModes, pvc.Spec.Resources.Requests.Storage(), pvc.Spec.DataSource)
 		}
 	}
 
 	if events, err := f.K8sClient.CoreV1().Events(namespace).List(ctx, metav1.ListOptions{}); err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to list events in %s: %v\n", namespace, err)
+		GinkgoWriter.Printf("WARN: failed to list events in %s: %v\n", namespace, err)
 	} else {
-		fmt.Fprintf(GinkgoWriter, "=== Events in %s ===\n", namespace)
+		GinkgoWriter.Printf("=== Events in %s ===\n", namespace)
 		for i := range events.Items {
 			e := &events.Items[i]
-			fmt.Fprintf(GinkgoWriter, "  %s %s/%s %s: %s\n", e.Type, e.InvolvedObject.Kind, e.InvolvedObject.Name, e.Reason, e.Message)
+			GinkgoWriter.Printf("  %s %s/%s %s: %s\n", e.Type, e.InvolvedObject.Kind, e.InvolvedObject.Name, e.Reason, e.Message)
 		}
 	}
-	fmt.Fprintf(GinkgoWriter, "=== End VirtualMachineTemplateRequest diagnostics ===\n")
+	GinkgoWriter.Printf("=== End VirtualMachineTemplateRequest diagnostics ===\n")
 }
 
 func ptrStr(s *string) string {
@@ -404,13 +404,13 @@ func deleteVirtualMachineTemplateRequestAndWait(dynClient dynamic.Interface, nam
 func dumpVMTYaml(dynClient dynamic.Interface, namespace, name string) {
 	obj, err := getVirtualMachineTemplate(dynClient, namespace, name)
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to get VirtualMachineTemplate %s/%s for dump: %v\n", namespace, name, err)
+		GinkgoWriter.Printf("WARN: failed to get VirtualMachineTemplate %s/%s for dump: %v\n", namespace, name, err)
 		return
 	}
 	data, err := json.MarshalIndent(obj.Object, "", "  ")
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to marshal VirtualMachineTemplate %s/%s: %v\n", namespace, name, err)
+		GinkgoWriter.Printf("WARN: failed to marshal VirtualMachineTemplate %s/%s: %v\n", namespace, name, err)
 		return
 	}
-	fmt.Fprintf(GinkgoWriter, "=== VirtualMachineTemplate %s/%s YAML ===\n%s\n=== End VirtualMachineTemplate ===\n", namespace, name, string(data))
+	GinkgoWriter.Printf("=== VirtualMachineTemplate %s/%s YAML ===\n%s\n=== End VirtualMachineTemplate ===\n", namespace, name, string(data))
 }
