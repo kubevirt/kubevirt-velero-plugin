@@ -57,7 +57,7 @@ function kvp::fetch_velero() {
   if [[ ! -f "${VELERO_DIR}/velero" ]]; then
     mkdir -p ${VELERO_DIR}
     echo >&2 "Downloading velero version ${VELERO_VERSION}..."
-    curl -LO https://github.com/vmware-tanzu/velero/releases/download/${VELERO_VERSION}/velero-${VELERO_VERSION}-linux-amd64.tar.gz \
+    curl -LO https://github.com/velero-io/velero/releases/download/${VELERO_VERSION}/velero-${VELERO_VERSION}-linux-amd64.tar.gz \
       && tar -xzvf velero-${VELERO_VERSION}-linux-amd64.tar.gz \
       && rm velero-${VELERO_VERSION}-linux-amd64.tar.gz \
       && chmod u+x velero-${VELERO_VERSION}-linux-amd64/velero \
