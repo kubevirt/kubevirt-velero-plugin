@@ -25,7 +25,7 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/pflag"
-	"github.com/vmware-tanzu/velero/pkg/plugin/framework"
+	"github.com/velero-io/velero/pkg/plugin/framework"
 )
 
 func main() {

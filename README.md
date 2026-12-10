@@ -83,6 +83,7 @@ Plugin versions and respective Velero, KubeVirt, and CDI versions that are teste
 
 | Plugin Version      | Velero Version | KubeVirt Version | CDI Version  |
 |---------------------|----------------|------------------|--------------|
+| v0.10.x             | v1.19.x        | >= v1.1.0        | >= v1.57.0   |
 | v0.9.x              | v1.18.x        | >= v1.1.0        | >= v1.57.0   |
 | v0.8.x              | v1.16.x        | >= v1.1.0        | >= v1.57.0   |
 | v0.7.x              | v1.14.x        | >= v1.1.0        | >= v1.57.0   |
@@ -113,10 +114,10 @@ have **not been tested** with this plugin and may not work correctly with KubeVi
 ## Install
 
 To install the plugin check current velero documentation https://velero.io/docs/main/overview-plugins/.
-Below example for kubevirt-velero-plugin version v0.9.0 on Velero 1.18.0
+Below example for kubevirt-velero-plugin version v0.10.0 on Velero 1.19.0
 
 ```bash
-velero plugin add quay.io/kubevirt/kubevirt-velero-plugin:v0.9.0
+velero plugin add quay.io/kubevirt/kubevirt-velero-plugin:v0.10.0
 ```
 
 ## Backup/Restore Virtual Machines Using the Plugin

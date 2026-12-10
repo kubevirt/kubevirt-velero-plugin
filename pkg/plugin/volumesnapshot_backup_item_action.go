@@ -33,8 +33,8 @@ import (
 	"kubevirt.io/kubevirt-velero-plugin/pkg/util"
 
 	snapshotv1 "github.com/kubernetes-csi/external-snapshotter/client/v7/apis/volumesnapshot/v1"
-	v1 "github.com/vmware-tanzu/velero/pkg/apis/velero/v1"
-	"github.com/vmware-tanzu/velero/pkg/plugin/velero"
+	v1 "github.com/velero-io/velero/pkg/apis/velero/v1"
+	"github.com/velero-io/velero/pkg/plugin/velero"
 )
 
 // VolumeSnapshotBackupItemAction is a backup item action for backing up VolumeSnapshots

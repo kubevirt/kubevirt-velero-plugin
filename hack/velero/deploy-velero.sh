@@ -39,7 +39,7 @@ fi
 
 kvp::fetch_velero
 
-PLUGINS=velero/velero-plugin-for-aws:v1.14.0
+PLUGINS=velero/velero-plugin-for-aws:v1.15.0
 
 if [[ ! $(_kubectl get deployments -n velero | grep velero) ]]; then
   echo "Plugins: ${PLUGINS}"

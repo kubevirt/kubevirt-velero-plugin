@@ -23,7 +23,7 @@ import (
 	"fmt"
 
 	"github.com/sirupsen/logrus"
-	"github.com/vmware-tanzu/velero/pkg/plugin/velero"
+	"github.com/velero-io/velero/pkg/plugin/velero"
 )
 
 // VMTRRestoreItemAction is a restore item action for VirtualMachineTemplateRequests
