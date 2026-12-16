@@ -87,9 +87,23 @@ func (p *VMRestorePlugin) Execute(input *velero.RestoreItemActionExecuteInput) (
 	}
 
 	output := velero.NewRestoreItemActionExecuteOutput(&unstructured.Unstructured{Object: item})
+	// The graph is built from the VirtualMachine as it appears in the backup, before any
+	// namespace remapping below: Velero resolves AdditionalItems against their *backup*
+	// namespace to find them in the archive, and applies the restore's namespace mapping
+	// itself afterwards.
 	output.AdditionalItems, err = kvgraph.NewVirtualMachineRestoreGraph(vm)
 	if err != nil {
 		return nil, errors.WithStack(err)
+	}
+
+	if mapping := input.Restore.Spec.NamespaceMapping; len(mapping) > 0 {
+		updatedItem, ok := output.UpdatedItem.(*unstructured.Unstructured)
+		if !ok {
+			return nil, fmt.Errorf("unexpected item type %T", output.UpdatedItem)
+		}
+		if _, err := remapDataVolumeTemplates(p.log, updatedItem, []string{"spec", "dataVolumeTemplates"}, mapping); err != nil {
+			return nil, errors.WithStack(err)
+		}
 	}
 
 	return output, nil

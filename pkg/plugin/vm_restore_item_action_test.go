@@ -149,3 +149,73 @@ func TestVmRestoreExecute(t *testing.T) {
 	})
 }
 
+func TestVmRestoreExecuteRemapsDataVolumeTemplateNamespace(t *testing.T) {
+	input := velero.RestoreItemActionExecuteInput{
+		Item: &unstructured.Unstructured{
+			Object: map[string]interface{}{
+				"apiVersion": "kubevirt.io/v1",
+				"kind":       "VirtualMachine",
+				"metadata": map[string]interface{}{
+					"name":      "test-vm",
+					"namespace": "src-ns",
+				},
+				"spec": map[string]interface{}{
+					"runStrategy": "Always",
+					"dataVolumeTemplates": []interface{}{
+						map[string]interface{}{
+							"metadata": map[string]interface{}{
+								"name":      "test-dv-1",
+								"namespace": "src-ns",
+							},
+							"spec": map[string]interface{}{
+								"source": map[string]interface{}{
+									"pvc": map[string]interface{}{
+										"name":      "src-pvc",
+										"namespace": "src-ns",
+									},
+								},
+							},
+						},
+					},
+					"template": map[string]interface{}{
+						"spec": map[string]interface{}{
+							"volumes": []interface{}{
+								map[string]interface{}{
+									"dataVolume": map[string]interface{}{
+										"name": "test-dv-1",
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		Restore: &velerov1.Restore{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "test-restore",
+				Namespace: "dst-ns",
+			},
+			Spec: velerov1.RestoreSpec{
+				NamespaceMapping: map[string]string{"src-ns": "dst-ns"},
+			},
+		},
+	}
+
+	action := NewVMRestoreItemAction(logrus.StandardLogger())
+	output, err := action.Execute(&input)
+	assert.NoError(t, err)
+
+	dvts, found, err := unstructured.NestedSlice(output.UpdatedItem.UnstructuredContent(), "spec", "dataVolumeTemplates")
+	assert.NoError(t, err)
+	assert.True(t, found)
+	assert.Len(t, dvts, 1)
+
+	dvt := dvts[0].(map[string]interface{})
+	metadata := dvt["metadata"].(map[string]interface{})
+	assert.Equal(t, "dst-ns", metadata["namespace"], "dataVolumeTemplate metadata.namespace should follow the restore namespace mapping")
+
+	source := dvt["spec"].(map[string]interface{})["source"].(map[string]interface{})
+	pvc := source["pvc"].(map[string]interface{})
+	assert.Equal(t, "dst-ns", pvc["namespace"], "dataVolumeTemplate PVC source namespace should follow the restore namespace mapping")
+}
