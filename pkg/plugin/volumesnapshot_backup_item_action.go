@@ -80,7 +80,7 @@ func (p *VolumeSnapshotBackupItemAction) Execute(item runtime.Unstructured, back
 	p.log.Info("Executing VolumeSnapshotBackupItemAction")
 
 	if backup == nil {
-		return nil, nil, fmt.Errorf("backup object nil!")
+		return nil, nil, fmt.Errorf("backup object nil")
 	}
 
 	var volumeSnapshot snapshotv1.VolumeSnapshot
@@ -149,7 +149,7 @@ func (p *VolumeSnapshotBackupItemAction) getPVCUID(namespace, pvcName string) (s
 
 	// Namespace not cached yet, fetch all PVCs in the namespace at once
 	if p.client == nil {
-		return "", fmt.Errorf("Kubernetes client not available")
+		return "", fmt.Errorf("kubernetes client not available")
 	}
 
 	pvcList, err := p.client.CoreV1().PersistentVolumeClaims(namespace).List(context.Background(), metav1.ListOptions{})

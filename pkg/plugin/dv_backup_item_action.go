@@ -74,7 +74,7 @@ func (p *DVBackupItemAction) Execute(item runtime.Unstructured, backup *v1.Backu
 	p.log.Info("Executing DVBackupItemAction")
 
 	if backup == nil {
-		return nil, nil, fmt.Errorf("backup object nil!")
+		return nil, nil, fmt.Errorf("backup object nil")
 	}
 
 	extra := []velero.ResourceIdentifier{}

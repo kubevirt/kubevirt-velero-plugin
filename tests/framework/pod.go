@@ -6,7 +6,7 @@ import (
 	"time"
 
 	ginkgo "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
+	"github.com/onsi/gomega"
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/utils/ptr"
@@ -91,17 +91,17 @@ func PodWithPvcSpec(podName, pvcName string, cmd, args []string) *v1.Pod {
 func RunPodAndWaitPhase(kvClient kubecli.KubevirtClient, namespace string, podSpec *v1.Pod, expectedPhase v1.PodPhase) *v1.Pod {
 	ginkgo.By("creating a pod")
 	pod, err := kvClient.CoreV1().Pods(namespace).Create(context.Background(), podSpec, metav1.CreateOptions{})
-	Expect(err).WithOffset(1).ToNot(HaveOccurred())
+	gomega.Expect(err).WithOffset(1).ToNot(gomega.HaveOccurred())
 
 	ginkgo.By("Wait for pod to reach a completed phase")
-	Eventually(func() v1.PodPhase {
+	gomega.Eventually(func() v1.PodPhase {
 		updatedPod, err := kvClient.CoreV1().Pods(namespace).Get(context.Background(), pod.Name, metav1.GetOptions{})
 		if err != nil {
-			fmt.Fprintf(ginkgo.GinkgoWriter, "Failed getting pod phase: %s\n", err)
+			ginkgo.GinkgoWriter.Printf("Failed getting pod phase: %s\n", err)
 			return v1.PodUnknown
 		}
 		return updatedPod.Status.Phase
-	}, 2*time.Minute, 5*time.Second).WithOffset(1).Should(Equal(expectedPhase))
+	}, 2*time.Minute, 5*time.Second).WithOffset(1).Should(gomega.Equal(expectedPhase))
 
 	return pod
 }
@@ -111,13 +111,13 @@ func FindLauncherPod(client *kubernetes.Clientset, namespace string, vmName stri
 	pods, err := client.CoreV1().Pods(namespace).List(context.TODO(), metav1.ListOptions{
 		LabelSelector: "kubevirt.io=virt-launcher",
 	})
-	Expect(err).WithOffset(1).ToNot(HaveOccurred())
+	gomega.Expect(err).WithOffset(1).ToNot(gomega.HaveOccurred())
 	for _, item := range pods.Items {
 		if ann, ok := item.GetAnnotations()["kubevirt.io/domain"]; ok && ann == vmName {
 			pod = item
 		}
 	}
-	Expect(pod).WithOffset(1).ToNot(BeNil())
+	gomega.Expect(pod).WithOffset(1).ToNot(gomega.BeNil())
 	return pod
 }
 
@@ -183,13 +183,13 @@ func DeletePod(kvClient kubecli.KubevirtClient, namespace, podName string) {
 		metav1.DeleteOptions{
 			GracePeriodSeconds: &zero,
 		})
-	Expect(err).WithOffset(1).ToNot(HaveOccurred())
+	gomega.Expect(err).WithOffset(1).ToNot(gomega.HaveOccurred())
 
 	ginkgo.By("verify deleted")
-	Eventually(func() error {
+	gomega.Eventually(func() error {
 		_, err := kvClient.CoreV1().Pods(namespace).Get(context.Background(), podName, metav1.GetOptions{})
 		return err
 	}, 3*time.Minute, 5*time.Second).
 		WithOffset(1).
-		Should(Satisfy(apierrs.IsNotFound), "pod should disappear")
+		Should(gomega.Satisfy(apierrs.IsNotFound), "pod should disappear")
 }

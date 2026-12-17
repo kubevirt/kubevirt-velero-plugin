@@ -33,7 +33,7 @@ var _ = Describe("DV Backup", func() {
 		// Deleting the backup also deletes all restores, volume snapshots etc.
 		err := framework.DeleteBackup(timeout, backupName, f.BackupNamespace)
 		if err != nil {
-			fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+			GinkgoWriter.Printf("Err: %s\n", err)
 		}
 
 		cancelFunc()

@@ -17,7 +17,7 @@ import (
 	v1 "kubevirt.io/api/core/v1"
 	"kubevirt.io/client-go/kubecli"
 	cdiv1 "kubevirt.io/containerized-data-importer-api/pkg/apis/core/v1beta1"
-	. "kubevirt.io/kubevirt-velero-plugin/tests/framework/matcher"
+	"kubevirt.io/kubevirt-velero-plugin/tests/framework/matcher"
 )
 
 const (
@@ -284,7 +284,7 @@ func CreateStartedVirtualMachine(client kubecli.KubevirtClient, namespace string
 }
 
 func WaitVirtualMachineRunning(client kubecli.KubevirtClient, namespace, vmName, dvName string) (*v1.VirtualMachine, error) {
-	EventuallyDVWith(client, namespace, dvName, 180, HaveSucceeded())
+	EventuallyDVWith(client, namespace, dvName, 180, matcher.HaveSucceeded())
 
 	err := WaitForVirtualMachineInstancePhase(client, namespace, vmName, v1.Running)
 	if err != nil {

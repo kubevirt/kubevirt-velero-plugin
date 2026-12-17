@@ -39,12 +39,12 @@ var _ = Describe("PVC and VolumeSnapshot Labeling", func() {
 		if slices.Contains(CurrentSpecReport().Labels(), "PartnerComp") {
 			err := f.RunDeleteBackupScript(timeout, backupName, f.BackupNamespace)
 			if err != nil {
-				fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+				GinkgoWriter.Printf("Err: %s\n", err)
 			}
 		} else {
 			err := framework.DeleteBackup(timeout, backupName, f.BackupNamespace)
 			if err != nil {
-				fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+				GinkgoWriter.Printf("Err: %s\n", err)
 			}
 		}
 

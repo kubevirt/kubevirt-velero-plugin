@@ -56,7 +56,7 @@ func (p *PVCRestoreItemAction) Execute(input *velero.RestoreItemActionExecuteInp
 	p.log.Info("Executing PVCRestoreItemAction")
 
 	if input == nil {
-		return nil, fmt.Errorf("input object nil!")
+		return nil, fmt.Errorf("input object nil")
 	}
 
 	var pvc corev1api.PersistentVolumeClaim

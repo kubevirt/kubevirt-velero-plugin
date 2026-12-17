@@ -54,12 +54,12 @@ var _ = Describe("Resource includes", func() {
 		if slices.Contains(CurrentSpecReport().Labels(), "PartnerComp") {
 			err := f.RunDeleteBackupScript(timeout, backupName, f.BackupNamespace)
 			if err != nil {
-				fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+				GinkgoWriter.Printf("Err: %s\n", err)
 			}
 		} else {
 			err := framework.DeleteBackup(timeout, backupName, f.BackupNamespace)
 			if err != nil {
-				fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+				GinkgoWriter.Printf("Err: %s\n", err)
 			}
 		}
 
@@ -1567,7 +1567,7 @@ var _ = Describe("Resource excludes", func() {
 		// Deleting the backup also deletes all restores, volume snapshots etc.
 		err := framework.DeleteBackup(timeout, backupName, f.BackupNamespace)
 		if err != nil {
-			fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+			GinkgoWriter.Printf("Err: %s\n", err)
 		}
 
 		cancelFunc()

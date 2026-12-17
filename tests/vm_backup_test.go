@@ -57,19 +57,19 @@ var _ = Describe("[smoke] VM Backup", func() {
 		if slices.Contains(CurrentSpecReport().Labels(), "PartnerComp") {
 			err := f.RunDeleteBackupScript(timeout, backupName, f.BackupNamespace)
 			if err != nil {
-				fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+				GinkgoWriter.Printf("Err: %s\n", err)
 			}
 		} else {
 			err := framework.DeleteBackup(timeout, backupName, f.BackupNamespace)
 			if err != nil {
-				fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+				GinkgoWriter.Printf("Err: %s\n", err)
 			}
 		}
 
 		if vm != nil {
 			err := framework.DeleteVirtualMachine(f.KvClient, f.Namespace.Name, vm.Name)
 			if err != nil {
-				fmt.Fprintf(GinkgoWriter, "Err: %s\n", err)
+				GinkgoWriter.Printf("Err: %s\n", err)
 			}
 		}
 
@@ -855,7 +855,7 @@ var _ = Describe("[smoke] VM Backup", func() {
 			By("Verifying NetworkAttachmentDefinition was restored")
 			nadRestored, err := getNetworkAttachmentDefinition(f, nadName, targetNs.Name)
 			Expect(err).ToNot(HaveOccurred())
-			fmt.Fprintf(GinkgoWriter, "INFO: NAD %q in namespace %q: %s\n", nadName, targetNs.Name, nadRestored)
+			GinkgoWriter.Printf("INFO: NAD %q in namespace %q: %s\n", nadName, targetNs.Name, nadRestored)
 			Expect(nadRestored).ToNot(BeEmpty(), "NAD should have been restored")
 
 			By("Verifying VM still references the NAD in its spec")
@@ -863,7 +863,7 @@ var _ = Describe("[smoke] VM Backup", func() {
 			Expect(err).ToNot(HaveOccurred())
 			foundNAD := false
 			for _, net := range restoredVM.Spec.Template.Spec.Networks {
-				fmt.Fprintf(GinkgoWriter, "INFO: VM network entry: Name=%s, Multus=%v\n", net.Name, net.Multus)
+				GinkgoWriter.Printf("INFO: VM network entry: Name=%s, Multus=%v\n", net.Name, net.Multus)
 				if net.Multus != nil && net.Multus.NetworkName == nadName {
 					foundNAD = true
 					break
@@ -874,7 +874,7 @@ var _ = Describe("[smoke] VM Backup", func() {
 			By("Verifying original VM still exists in source namespace")
 			err = framework.WaitForVirtualMachineStatus(f.KvClient, f.Namespace.Name, vm.Name, kvv1.VirtualMachineStatusStopped)
 			Expect(err).ToNot(HaveOccurred())
-			fmt.Fprintf(GinkgoWriter, "INFO: Original VM %q in source namespace %q is Stopped\n", vm.Name, f.Namespace.Name)
+			GinkgoWriter.Printf("INFO: Original VM %q in source namespace %q is Stopped\n", vm.Name, f.Namespace.Name)
 		})
 
 		It("VM with NAD-OVN should be backed up and restored to a different namespace with namespace mapping", func() {
@@ -935,15 +935,15 @@ var _ = Describe("[smoke] VM Backup", func() {
 			By("Verifying NetworkAttachmentDefinition was restored")
 			nadRestored, err := getNetworkAttachmentDefinition(f, nadName, targetNs.Name)
 			Expect(err).ToNot(HaveOccurred())
-			fmt.Fprintf(GinkgoWriter, "INFO: NAD %q in namespace %q: %s\n", nadName, targetNs.Name, nadRestored)
+			GinkgoWriter.Printf("INFO: NAD %q in namespace %q: %s\n", nadName, targetNs.Name, nadRestored)
 			Expect(nadRestored).ToNot(BeEmpty(), "NAD should have been restored")
 
 			By("Verifying NAD config has remapped netAttachDefName to target namespace")
 			nadConfig, err := getNetworkAttachmentDefinitionConfig(f, nadName, targetNs.Name)
 			Expect(err).ToNot(HaveOccurred())
 			expectedNetAttachDefName := fmt.Sprintf("%s/%s", targetNs.Name, nadName)
-			fmt.Fprintf(GinkgoWriter, "INFO: NAD config: %s\n", nadConfig)
-			fmt.Fprintf(GinkgoWriter, "INFO: Expected netAttachDefName substring: %s\n", expectedNetAttachDefName)
+			GinkgoWriter.Printf("INFO: NAD config: %s\n", nadConfig)
+			GinkgoWriter.Printf("INFO: Expected netAttachDefName substring: %s\n", expectedNetAttachDefName)
 			Expect(nadConfig).To(ContainSubstring(expectedNetAttachDefName),
 				fmt.Sprintf("NAD config should reference target namespace: expected %s in config %s", expectedNetAttachDefName, nadConfig))
 
@@ -952,7 +952,7 @@ var _ = Describe("[smoke] VM Backup", func() {
 			Expect(err).ToNot(HaveOccurred())
 			foundNAD := false
 			for _, net := range restoredVM.Spec.Template.Spec.Networks {
-				fmt.Fprintf(GinkgoWriter, "INFO: VM network entry: Name=%s, Multus=%v\n", net.Name, net.Multus)
+				GinkgoWriter.Printf("INFO: VM network entry: Name=%s, Multus=%v\n", net.Name, net.Multus)
 				if net.Multus != nil && net.Multus.NetworkName == nadName {
 					foundNAD = true
 					break
@@ -963,7 +963,7 @@ var _ = Describe("[smoke] VM Backup", func() {
 			By("Verifying original VM still exists in source namespace")
 			err = framework.WaitForVirtualMachineStatus(f.KvClient, f.Namespace.Name, vm.Name, kvv1.VirtualMachineStatusStopped)
 			Expect(err).ToNot(HaveOccurred())
-			fmt.Fprintf(GinkgoWriter, "INFO: Original VM %q in source namespace %q is Stopped\n", vm.Name, f.Namespace.Name)
+			GinkgoWriter.Printf("INFO: Original VM %q in source namespace %q is Stopped\n", vm.Name, f.Namespace.Name)
 		})
 
 		It("Backup hooks on virt-launcher pod should execute when VM is selected via labelSelector", func() {
@@ -984,7 +984,7 @@ var _ = Describe("[smoke] VM Backup", func() {
 			virtLauncherPod := framework.FindLauncherPod(f.K8sClient, f.Namespace.Name, vm.Name)
 			Expect(virtLauncherPod.Labels).ToNot(HaveKey("test-backup"),
 				"virt-launcher pod must not carry the 'test-backup' label")
-			fmt.Fprintf(GinkgoWriter, "INFO: virt-launcher pod %q labels: %v\n", virtLauncherPod.Name, virtLauncherPod.Labels)
+			GinkgoWriter.Printf("INFO: virt-launcher pod %q labels: %v\n", virtLauncherPod.Name, virtLauncherPod.Labels)
 
 			By("Creating backup with labelSelector matching only the VM label")
 			err = framework.CreateBackupForSelector(timeout, backupName, "test-backup=true", f.Namespace.Name, snapshotLocation, f.BackupNamespace, true)
@@ -1152,40 +1152,40 @@ func verifyVolumeAndDiskAdded(kvClient kubecli.KubevirtClient, namespace, name, 
 func dumpVMYaml(kvClient kubecli.KubevirtClient, namespace, name string) {
 	vm, err := kvClient.VirtualMachine(namespace).Get(context.Background(), name, metav1.GetOptions{})
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to get VM %s/%s for dump: %v\n", namespace, name, err)
+		GinkgoWriter.Printf("WARN: failed to get VM %s/%s for dump: %v\n", namespace, name, err)
 		return
 	}
 	data, err := json.MarshalIndent(vm, "", "  ")
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to marshal VM %s/%s: %v\n", namespace, name, err)
+		GinkgoWriter.Printf("WARN: failed to marshal VM %s/%s: %v\n", namespace, name, err)
 		return
 	}
-	fmt.Fprintf(GinkgoWriter, "=== VM %s/%s YAML ===\n%s\n=== End VM ===\n", namespace, name, string(data))
+	GinkgoWriter.Printf("=== VM %s/%s YAML ===\n%s\n=== End VM ===\n", namespace, name, string(data))
 }
 
 func dumpNADYaml(f *framework.Framework, name, namespace string) {
 	cfg, err := f.LoadConfig()
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to load config for NAD dump: %v\n", err)
+		GinkgoWriter.Printf("WARN: failed to load config for NAD dump: %v\n", err)
 		return
 	}
 	dynClient, err := dynamic.NewForConfig(cfg)
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to create dynamic client for NAD dump: %v\n", err)
+		GinkgoWriter.Printf("WARN: failed to create dynamic client for NAD dump: %v\n", err)
 		return
 	}
 	nadGVR := schema.GroupVersionResource{Group: "k8s.cni.cncf.io", Version: "v1", Resource: "network-attachment-definitions"}
 	nad, err := dynClient.Resource(nadGVR).Namespace(namespace).Get(context.Background(), name, metav1.GetOptions{})
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to get NAD %s/%s for dump: %v\n", namespace, name, err)
+		GinkgoWriter.Printf("WARN: failed to get NAD %s/%s for dump: %v\n", namespace, name, err)
 		return
 	}
 	data, err := json.MarshalIndent(nad.Object, "", "  ")
 	if err != nil {
-		fmt.Fprintf(GinkgoWriter, "WARN: failed to marshal NAD %s/%s: %v\n", namespace, name, err)
+		GinkgoWriter.Printf("WARN: failed to marshal NAD %s/%s: %v\n", namespace, name, err)
 		return
 	}
-	fmt.Fprintf(GinkgoWriter, "=== NAD %s/%s ===\n%s\n=== End NAD ===\n", namespace, name, string(data))
+	GinkgoWriter.Printf("=== NAD %s/%s ===\n%s\n=== End NAD ===\n", namespace, name, string(data))
 }
 
 func deleteNetworkAttachmentDefinition(f *framework.Framework, name, namespace string) error {
@@ -1255,16 +1255,14 @@ func getPersistentStatePVC(kvClient kubecli.KubevirtClient, vm *kvv1.VirtualMach
 	if err != nil {
 		return nil, err
 	}
-	pvc := &v1.PersistentVolumeClaim{}
 	if len(pvcs.Items) == 0 {
 		// Kubevirt introduced the backend PVC labeling in 1.4.0.
 		// If backend PVC is no labeled, let's fallback to the old naming convention.
-		pvc, err = kvClient.CoreV1().PersistentVolumeClaims(vm.Namespace).Get(context.TODO(), pvcPrefix+"-"+vm.Name, metav1.GetOptions{})
+		pvc, err := kvClient.CoreV1().PersistentVolumeClaims(vm.Namespace).Get(context.TODO(), pvcPrefix+"-"+vm.Name, metav1.GetOptions{})
 		if err != nil {
 			return nil, err
 		}
-	} else {
-		pvc = &pvcs.Items[0]
+		return pvc, nil
 	}
-	return pvc, nil
+	return &pvcs.Items[0], nil
 }

@@ -61,7 +61,7 @@ func (p *DSRestoreItemAction) Execute(input *velero.RestoreItemActionExecuteInpu
 	p.log.Info("Running DSRestoreItemAction")
 
 	if input == nil {
-		return nil, fmt.Errorf("input object nil!")
+		return nil, fmt.Errorf("input object nil")
 	}
 
 	ds := new(cdiv1.DataSource)

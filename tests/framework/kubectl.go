@@ -8,7 +8,7 @@ import (
 	"os"
 	"os/exec"
 
-	. "github.com/onsi/ginkgo/v2"
+	ginkgo "github.com/onsi/ginkgo/v2"
 	"github.com/pkg/errors"
 )
 
@@ -16,7 +16,7 @@ import (
 func (f *Framework) RunKubectlCommand(args ...string) error {
 	cmd := f.CreateKubectlCommand(args...)
 	outBytes, err := cmd.CombinedOutput()
-	fmt.Fprintf(GinkgoWriter, "INFO: Output from kubectl: %s\n", string(outBytes))
+	ginkgo.GinkgoWriter.Printf("INFO: Output from kubectl: %s\n", string(outBytes))
 
 	return err
 }
@@ -46,7 +46,7 @@ func (f *Framework) RunKubectlCreateYamlCommand(yamlPath string) error {
 	kubeconfEnv := fmt.Sprintf("KUBECONFIG=%s", kubeconfig)
 	cmd.Env = append(os.Environ(), kubeconfEnv)
 	outBytes, err := cmd.CombinedOutput()
-	fmt.Fprintf(GinkgoWriter, "INFO: Output from kubectl: %s\n", string(outBytes))
+	ginkgo.GinkgoWriter.Printf("INFO: Output from kubectl: %s\n", string(outBytes))
 
 	return err
 }
@@ -63,7 +63,7 @@ func (f *Framework) RunKubectlCreateYamlCommandWithNamespace(yamlPath string) er
 	kubeconfEnv := fmt.Sprintf("KUBECONFIG=%s", kubeconfig)
 	cmd.Env = append(os.Environ(), kubeconfEnv)
 	outBytes, err := cmd.CombinedOutput()
-	fmt.Fprintf(GinkgoWriter, "INFO: Output from kubectl: %s\n", string(outBytes))
+	ginkgo.GinkgoWriter.Printf("INFO: Output from kubectl: %s\n", string(outBytes))
 
 	return err
 }
