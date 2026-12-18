@@ -106,7 +106,7 @@ func (p *VMTRestoreItemAction) Execute(input *velero.RestoreItemActionExecuteInp
 }
 
 func remapTemplateVM(log logrus.FieldLogger, item *unstructured.Unstructured, mapping map[string]string) (bool, error) {
-	dvtsChanged, err := remapDataVolumeTemplates(log, item, mapping)
+	dvtsChanged, err := remapDataVolumeTemplates(log, item, []string{"spec", "virtualMachine", "spec", "dataVolumeTemplates"}, mapping)
 	if err != nil {
 		return false, err
 	}
@@ -119,8 +119,8 @@ func remapTemplateVM(log logrus.FieldLogger, item *unstructured.Unstructured, ma
 	return dvtsChanged || networksChanged, nil
 }
 
-func remapDataVolumeTemplates(log logrus.FieldLogger, item *unstructured.Unstructured, mapping map[string]string) (bool, error) {
-	dvts, found, err := unstructured.NestedSlice(item.Object, "spec", "virtualMachine", "spec", "dataVolumeTemplates")
+func remapDataVolumeTemplates(log logrus.FieldLogger, item *unstructured.Unstructured, path []string, mapping map[string]string) (bool, error) {
+	dvts, found, err := unstructured.NestedSlice(item.Object, path...)
 	if err != nil || !found {
 		return false, err
 	}
@@ -135,7 +135,7 @@ func remapDataVolumeTemplates(log logrus.FieldLogger, item *unstructured.Unstruc
 		return false, nil
 	}
 
-	if err := unstructured.SetNestedSlice(item.Object, dvts, "spec", "virtualMachine", "spec", "dataVolumeTemplates"); err != nil {
+	if err := unstructured.SetNestedSlice(item.Object, dvts, path...); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -143,6 +143,9 @@ func remapDataVolumeTemplates(log logrus.FieldLogger, item *unstructured.Unstruc
 
 func remapDataVolumeTemplateNamespace(log logrus.FieldLogger, dvt map[string]interface{}, mapping map[string]string) bool {
 	changed := false
+	if remapNestedNamespace(log, dvt, mapping, "DataVolumeTemplate metadata", "metadata", "namespace") {
+		changed = true
+	}
 	if remapNestedNamespace(log, dvt, mapping, "DataVolumeTemplate PVC source", "spec", "source", "pvc", "namespace") {
 		changed = true
 	}
