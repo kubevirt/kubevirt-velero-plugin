@@ -966,6 +966,56 @@ var _ = Describe("[smoke] VM Backup", func() {
 			fmt.Fprintf(GinkgoWriter, "INFO: Original VM %q in source namespace %q is Stopped\n", vm.Name, f.Namespace.Name)
 		})
 
+		It("VM with an explicit dataVolumeTemplate namespace should be restored to a different namespace with namespace mapping", func() {
+			By("Creating target namespace for namespace-mapped restore")
+			targetNs, err := f.CreateNamespace()
+			Expect(err).ToNot(HaveOccurred())
+			f.AddNamespaceToDelete(targetNs)
+
+			By("Creating a VM whose dataVolumeTemplate names the source namespace explicitly")
+			vmSpec := newVMSpecBlankDVTemplate("test-vm-dvt-namespace", "100Mi")
+			vmSpec.Spec.DataVolumeTemplates[0].Namespace = f.Namespace.Name
+			vmSpec.Spec.DataVolumeTemplates[0].Annotations = map[string]string{forceBindAnnotation: "true"}
+			dvTemplateName := vmSpec.Spec.DataVolumeTemplates[0].Name
+
+			vm, err = framework.CreateVirtualMachineFromDefinition(f.KvClient, f.Namespace.Name, vmSpec)
+			Expect(err).ToNot(HaveOccurred())
+			framework.EventuallyDVWith(f.KvClient, f.Namespace.Name, dvTemplateName, 180, HaveSucceeded())
+
+			By("Creating backup")
+			err = f.RunBackupScript(timeout, backupName, "", "", f.Namespace.Name, snapshotLocation, f.BackupNamespace)
+			Expect(err).ToNot(HaveOccurred())
+
+			By("Creating restore with namespace mapping")
+			// Before the dataVolumeTemplate namespace is remapped, KubeVirt's VM validating webhook
+			// rejects the restored VM ("Embedded DataVolume namespace ... differs from VM namespace")
+			// and the restore ends up PartiallyFailed instead of Completed.
+			err = framework.CreateRestoreWithNamespaceMapping(timeout, backupName, restoreName, f.BackupNamespace,
+				map[string]string{f.Namespace.Name: targetNs.Name}, nil, true)
+			Expect(err).ToNot(HaveOccurred())
+
+			restorePhase, err := framework.GetRestorePhase(timeout, restoreName, f.BackupNamespace)
+			Expect(err).ToNot(HaveOccurred())
+			Expect(restorePhase).To(Equal(velerov1api.RestorePhaseCompleted))
+
+			By("Verifying the VM was restored into the target namespace")
+			err = framework.WaitForVirtualMachineStatus(f.KvClient, targetNs.Name, vm.Name, kvv1.VirtualMachineStatusStopped)
+			Expect(err).ToNot(HaveOccurred())
+			dumpVMYaml(f.KvClient, targetNs.Name, vm.Name)
+
+			By("Verifying the restored dataVolumeTemplate follows the namespace mapping")
+			restoredVM, err := f.KvClient.VirtualMachine(targetNs.Name).Get(context.TODO(), vm.Name, metav1.GetOptions{})
+			Expect(err).ToNot(HaveOccurred())
+			Expect(restoredVM.Spec.DataVolumeTemplates).To(HaveLen(1))
+			fmt.Fprintf(GinkgoWriter, "INFO: restored dataVolumeTemplate namespace %q, VM namespace %q\n",
+				restoredVM.Spec.DataVolumeTemplates[0].Namespace, restoredVM.Namespace)
+			Expect(restoredVM.Spec.DataVolumeTemplates[0].Namespace).To(Equal(targetNs.Name),
+				"dataVolumeTemplate namespace should follow the restore namespace mapping")
+
+			By("Checking the DataVolume of the template exists in the target namespace")
+			framework.EventuallyDVWith(f.KvClient, targetNs.Name, dvTemplateName, 180, HaveSucceeded())
+		})
+
 		It("Backup hooks on virt-launcher pod should execute when VM is selected via labelSelector", func() {
 			var err error
 
