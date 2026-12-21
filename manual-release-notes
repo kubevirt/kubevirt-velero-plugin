@@ -1,0 +1,6 @@
+v0.10.0
+Restore: remap dataVolumeTemplate namespaces with the restore namespace mapping
+Add vmTemplate and vmTemplateRequest support
+Skip restoring VirtualMachineBackups and VirtualMachineBackupTrackers
+Base the plugin image on alpine 3.24
+Fix plural instancetype/preference kind matching for VM templates
